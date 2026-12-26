@@ -1848,9 +1848,10 @@
       detailShowAr: false,
       activeDiagnosisId: null,
       activeTab: 'overview',
-      // Monetization State (Demo Simulation)
+      // Monetization State — persist the remaining allowance independently of the page session
       freeLimit: 5,
       openedFreeIds: new Set(storage.get('ng_opened_free_ids', [])),
+      freeRemaining: storage.get('ng_free_remaining', Math.max(0, 5 - (storage.get('ng_opened_free_ids', []) || []).length)),
       adUnlocks: storage.get('ng_ad_unlocks', {}), // { id: expiryTimestamp }
       proPlanId: storage.get('ng_pro_v2_plan_id', null),
       proExpiresAt: storage.get('ng_pro_v2_expires_at', null),
@@ -2007,7 +2008,8 @@
     }
 
     function remainingFreeCount() {
-      return Math.max(0, state.freeLimit - state.openedFreeIds.size);
+      const saved = Number(state.freeRemaining);
+      return Number.isFinite(saved) ? Math.max(0, Math.min(state.freeLimit, saved)) : Math.max(0, state.freeLimit - state.openedFreeIds.size);
     }
 
     function isAdUnlocked(id) {
@@ -2023,6 +2025,8 @@
     }
 
     function saveMonetization() {
+      state.freeRemaining = remainingFreeCount();
+      storage.set('ng_free_remaining', state.freeRemaining);
       storage.set('ng_opened_free_ids', Array.from(state.openedFreeIds));
       storage.set('ng_ad_unlocks', state.adUnlocks);
       storage.set('ng_pro_v2_plan_id', state.proPlanId);
@@ -2132,7 +2136,11 @@
             state.openedFreeIds = new Set();
             state.adUnlocks = {};
             state.freeLimit = 5;
-            if (diagnosisId) state.openedFreeIds.add(diagnosisId);
+            state.freeRemaining = 5;
+            if (diagnosisId) {
+              state.openedFreeIds.add(diagnosisId);
+              state.freeRemaining = 4;
+            }
             saveMonetization();
             renderAll();
             showToast('Ad completed — 5 topic opens unlocked! (4 left)');
@@ -2547,6 +2555,7 @@
       if (!skipGate && !isProActive() && !state.openedFreeIds.has(id) && !isAdUnlocked(id)) {
         if (remainingFreeCount() > 0) {
           state.openedFreeIds.add(id);
+          state.freeRemaining = Math.max(0, remainingFreeCount() - 1);
           saveMonetization();
           renderProHeader();
           renderCards();
@@ -2945,6 +2954,7 @@
     el.resetDemoBtn.addEventListener('click', () => {
       state.openedFreeIds = new Set();
       state.adUnlocks = {};
+      state.freeRemaining = 5;
       state.proPlanId = null;
       state.proExpiresAt = null;
       state.pendingUnlockId = null;
@@ -4325,6 +4335,7 @@
             state.openedFreeIds = new Set();
             state.adUnlocks = {};
             state.freeLimit = 5;
+            state.freeRemaining = 5;
             saveMonetization();
             renderProHeader();
             renderCards();
