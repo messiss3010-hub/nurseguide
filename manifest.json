@@ -1,0 +1,25 @@
+{
+  "name": "NurseGuide — Clinical Care & Quizzes",
+  "short_name": "NurseGuide",
+  "description": "Clinical nursing reference with 181 topics, 905 Actual & 905 Potential diagnoses, 7 interventions & 7 education points each, nursing calculators, and quizzes.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#042f2e",
+  "theme_color": "#0f766e",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
