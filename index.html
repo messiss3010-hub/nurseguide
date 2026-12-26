@@ -4331,15 +4331,11 @@
           if (adModal.dataset.adMode === 'quiz') {
             showToast('Thanks! You can continue with your quizzes.');
           } else {
-            // Grant fresh 5-topic cycle from the App-Open Ad
-            state.openedFreeIds = new Set();
-            state.adUnlocks = {};
-            state.freeLimit = 5;
-            state.freeRemaining = 5;
-            saveMonetization();
+            // App-open ad is an impression only. It must never reset the free-topic
+            // allowance, otherwise refreshing/reopening the site would grant 5 more.
             renderProHeader();
             renderCards();
-            showToast('5 topic opens unlocked from opening ad!');
+            showToast('Thanks for supporting NurseGuide.');
           }
         });
       }
@@ -4373,5 +4369,78 @@
       });
     }
   </script>
+
+  <!-- Adsterra display ads: responsive banners + native placement -->
+  <style>
+    .ng-ad-slot { display:flex; justify-content:center; align-items:center; width:100%; margin:18px auto; overflow:hidden; min-height:50px; }
+    .ng-ad-slot .ng-ad-label { display:block; width:100%; text-align:center; color:#94a3b8; font-size:10px; margin-bottom:4px; }
+    .ng-ad-inner { display:flex; flex-direction:column; align-items:center; max-width:100%; }
+    .ng-ad-468 { display:none; }
+    .ng-ad-320 { display:flex; }
+    @media (min-width: 600px) {
+      .ng-ad-320 { display:none; }
+      .ng-ad-468 { display:flex; }
+    }
+    .ng-ad-300 { min-height:250px; }
+    #container-e86697a579324b7274bcc33c89bf05ec { width:100%; max-width:100%; text-align:center; }
+  </style>
+
+  <section class="ng-ad-slot ng-ad-320" aria-label="Advertisement">
+    <div class="ng-ad-inner">
+      <span class="ng-ad-label">Advertisement</span>
+      <script>
+        atOptions = {
+          'key' : '88a71b3b0d6f19c1eff6b31a36114b35',
+          'format' : 'iframe',
+          'height' : 50,
+          'width' : 320,
+          'params' : {}
+        };
+      </script>
+      <script data-cfasync="false" src="https://czernik.org/22/88a71b3b0d6f19c1eff6b31a36114b35"></script>
+    </div>
+  </section>
+
+  <section class="ng-ad-slot ng-ad-468" aria-label="Advertisement">
+    <div class="ng-ad-inner">
+      <span class="ng-ad-label">Advertisement</span>
+      <script>
+        atOptions = {
+          'key' : 'f80d52b8c597dc6df55efbc333f49bb5',
+          'format' : 'iframe',
+          'height' : 60,
+          'width' : 468,
+          'params' : {}
+        };
+      </script>
+      <script data-cfasync="false" src="https://czernik.org/22/f80d52b8c597dc6df55efbc333f49bb5"></script>
+    </div>
+  </section>
+
+  <section class="ng-ad-slot ng-ad-300" aria-label="Advertisement">
+    <div class="ng-ad-inner">
+      <span class="ng-ad-label">Advertisement</span>
+      <script>
+        atOptions = {
+          'key' : '1ef0f12a702c9f32881d1736ed1b3763',
+          'format' : 'iframe',
+          'height' : 250,
+          'width' : 300,
+          'params' : {}
+        };
+      </script>
+      <script data-cfasync="false" src="https://czernik.org/22/1ef0f12a702c9f32881d1736ed1b3763"></script>
+    </div>
+  </section>
+
+  <section class="ng-ad-slot" aria-label="Advertisement">
+    <div class="ng-ad-inner">
+      <span class="ng-ad-label">Advertisement</span>
+      <script async fetchpriority="high" data-cfasync="false" src="https://czernik.org/21/e86697a579324b7274bcc33c89bf05ec"></script>
+      <div id="container-e86697a579324b7274bcc33c89bf05ec"></div>
+    </div>
+  </section>
+  <!-- End Adsterra placements -->
+
 </body>
 </html>

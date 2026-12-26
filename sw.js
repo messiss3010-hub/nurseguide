@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nurseguide-web-v1.6.1';
+const CACHE_NAME = 'nurseguide-web-v1.6.3';
 const ASSETS = ['./', './index.html', './privacy.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
