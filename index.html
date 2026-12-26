@@ -83,7 +83,15 @@
     .ng-ad-rect .ng-ad-body { min-height: 250px; }
     .ng-ad-native .ng-ad-body { display: block; min-height: 110px; }
     @media (min-width: 600px) { .ng-ad-leaderboard .ng-ad-body { min-height: 60px; } }
-    html:not(.ng-ads-on) .ng-ad { display: none !important; }
+    @media (min-width: 800px) { .ng-ad-leaderboard .ng-ad-body { min-height: 90px; } }
+    /* 160x600 rail: only ever rendered when the window is wide enough for a real
+       gutter beside the 1152px content column, so it cannot sit over the page. */
+    .ng-ad-rail { position: fixed; top: 88px; right: 16px; width: 160px; z-index: 20; }
+    .ng-ad-rail .ng-ad-body { width: 160px; min-height: 600px; }
+    /* Only a live window resize can narrow the gutter; the unit is never requested
+       in that state, it is only hidden again if the window shrinks. */
+    @media (max-width: 1535px) { .ng-ad-rail { display: none !important; } }
+    html:not(.ng-ads-on) .ng-ad, html:not(.ng-ads-on) .ng-ad-rail { display: none !important; }
   </style>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f766e" />
@@ -93,10 +101,10 @@
   <meta name="apple-mobile-web-app-title" content="NurseGuide" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <!-- ===================== Ad configuration (Adsterra) =====================
-       Ads ship OFF. Nothing is requested from the ad network until the four unit
-       codes below are verified in the owner's own Adsterra dashboard and
-       `enabled` is set to true. Until then every ad slot stays hidden and takes
-       no space, so the page looks and measures exactly as it does without ads.
+       These are the owner's own Adsterra codes: the display/native units below
+       plus one Social Bar tag at the end of the body. Ads ship OFF; with
+       `enabled: true` each unit is requested once, at its own screen size, and
+       never while the visitor has an active Pro plan.
        Activation is the single word false -> true on the `enabled` line below.
        ======================================================================= -->
   <script>
@@ -105,8 +113,10 @@
       host: 'https://czernik.org',
       leaderboard: {
         mobile:  { key: '88a71b3b0d6f19c1eff6b31a36114b35', width: 320, height: 50 },
-        desktop: { key: 'f80d52b8c597dc6df55efbc333f49bb5', width: 468, height: 60 }
+        tablet:  { key: 'f80d52b8c597dc6df55efbc333f49bb5', width: 468, height: 60 },
+        desktop: { key: '094cafe3634a52acc18d1af8c64ab09a', width: 728, height: 90 }
       },
+      rail:      { key: '4bf0e192e17640129ed202d5b7a1a9ab', width: 160, height: 600 },
       rectangle: { key: '1ef0f12a702c9f32881d1736ed1b3763', width: 300, height: 250 },
       native:    { key: 'e86697a579324b7274bcc33c89bf05ec' }
     };
@@ -342,7 +352,7 @@
       </div>
     </div>
 
-    <!-- Ad zone 1: leaderboard above the card feed (320x50 on phones, 468x60 from 600px up) -->
+    <!-- Ad zone 1: leaderboard above the card feed (320x50 on phones, 468x60 from 600px, 728x90 from 800px) -->
     <section class="ng-ad ng-ad-leaderboard" aria-label="Advertisement">
       <span class="ng-ad-label">Advertisement</span>
       <div class="ng-ad-body">
@@ -351,7 +361,7 @@
             var lb = window.NG_ADS && window.NG_ADS.leaderboard;
             if (!lb) return;
             var vw = window.innerWidth || document.documentElement.clientWidth || 360;
-            window.ngAd(vw >= 600 ? lb.desktop : lb.mobile);
+            window.ngAd(vw >= 800 ? lb.desktop : (vw >= 600 ? lb.tablet : lb.mobile));
           })();
         </script>
       </div>
@@ -636,7 +646,7 @@
         You’ve used your <strong>5 free topic opens</strong>. Take a short break to unlock <strong>5 more</strong>, or go Pro for unlimited access:
       </p>
       <p id="unlockMsgAr" class="hidden ar-text text-xs text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/30 p-2.5 rounded-lg border border-teal-100 dark:border-teal-900/50">
-        خلصت الـ 5 مواضيع المتاحة للإعلان ده. شوف إعلان قصير عشان يفتحلك 5 مواضيع جديدة، أو اشترك في Pro لفتح كل المحتوى بدون إعلانات.
+        خلصت الـ 5 مواضيع المجانية. استنى لحظة قصيرة وهيتفتحلك 5 مواضيع جديدة، أو اشترك في Pro لفتح كل المحتوى بدون إعلانات.
       </p>
 
       <div class="space-y-2.5">
@@ -644,11 +654,11 @@
           class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-teal-500 transition text-left">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
-              <i data-lucide="play-circle" class="w-5 h-5"></i>
+              <i data-lucide="timer" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Unlock 5 More Topics</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400">Unlocks 5 new topic opens (simulated preview ad)</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Unlocks 5 more topic opens — free</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -671,7 +681,7 @@
     </div>
   </div>
 
-  <!-- Free-access pause (3-second timer; no ad plays in the web version) -->
+  <!-- Free-access pause (3-second timer; it grants 5 topic opens and plays no ad) -->
   <div id="adModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 text-white w-full max-w-sm rounded-2xl border border-slate-700 p-6 text-center space-y-4 shadow-2xl">
       <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
@@ -681,7 +691,7 @@
         <i data-lucide="sparkles" class="w-8 h-8 text-teal-300"></i>
       </div>
       <div>
-        <h3 class="text-base font-bold">Unlocking your diagnosis…</h3>
+        <h3 class="text-base font-bold">Unlocking 5 more topics…</h3>
         <p class="text-xs text-slate-400 mt-1">A short pause keeps NurseGuide free to use.</p>
       </div>
       <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -2249,7 +2259,7 @@
             }
             saveMonetization();
             renderAll();
-            showToast('Ad completed — 5 topic opens unlocked! (4 left)');
+            showToast('5 topic opens unlocked (4 left)');
             if (diagnosisId) openDetail(diagnosisId, true);
           }, 250);
         }
@@ -4346,7 +4356,8 @@
   </script>
 
 
-  <!-- Free-access modal (3-second pause, grants 5 topic opens; no ad plays) -->
+  <!-- Free-access pause on open and after every 5 quizzes (3 seconds, no ad,
+       no change to the free-topic allowance) -->
   <div id="ngAppOpenAdModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
@@ -4361,9 +4372,9 @@
           <i data-lucide="unlock" class="w-8 h-8"></i>
         </div>
         <div>
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Unlock 5 Topics Free</h3>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Free Access Pause</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-            This short pause unlocks <strong>5 nursing topic opens</strong>. When they run out, come back for 5 more — or upgrade to Pro.
+            A short pause keeps NurseGuide free to use. Your free topic opens stay as they are — or upgrade to Pro for unlimited access.
           </p>
         </div>
 
@@ -4406,8 +4417,8 @@
           if (descEl) descEl.innerHTML = 'You completed <strong>5 quizzes</strong>! This short pause keeps practice exams free — or go Pro for unlimited access.';
         } else {
           if (badgeEl) badgeEl.textContent = 'Free Access';
-          if (titleEl) titleEl.textContent = 'Unlock 5 Topics Free';
-          if (descEl) descEl.innerHTML = 'This short pause unlocks <strong>5 nursing topic opens</strong>. When they run out, come back for 5 more — or upgrade to Pro.';
+          if (titleEl) titleEl.textContent = 'Free Access Pause';
+          if (descEl) descEl.innerHTML = 'A short pause keeps NurseGuide free to use. Your free topic opens stay as they are — or upgrade to Pro for unlimited access.';
         }
         adModal.classList.remove('hidden');
         if (window.lucide && lucide.createIcons) lucide.createIcons();
@@ -4433,7 +4444,7 @@
             if (continueBtn) {
               continueBtn.disabled = false;
               continueBtn.className = 'w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white cursor-pointer transition shadow-sm';
-              continueBtn.textContent = (adModal.dataset.adMode === 'quiz') ? 'Continue to Results' : 'Continue (5 Topic Opens Ready)';
+              continueBtn.textContent = (adModal.dataset.adMode === 'quiz') ? 'Continue to Results' : 'Continue';
             }
           } else if (continueBtn) {
             continueBtn.textContent = `Please wait (${left}s)...`;
@@ -4491,6 +4502,31 @@
   <!-- Old ad block removed: all four units were stacked after the last script, at the very
        bottom of the page, so every ad loaded off-screen and none sat with the content.
        The units now live in the three zones above (leaderboard, in-feed, native). -->
+
+  <script>
+    (function () {
+      // 160x600 rail: only when the window leaves a real gutter beside the 1152px
+      // content column and is tall enough to hold the unit. Otherwise nothing is
+      // rendered and no unit is requested, so no ad is ever loaded hidden.
+      if (!window.ngAdsOn || !window.ngAdsOn()) return;
+      if (window.innerWidth < 1536 || window.innerHeight < 800) return;
+      document.write('<aside class="ng-ad-rail" aria-label="Advertisement">' +
+        '<span class="ng-ad-label">Advertisement</span>' +
+        '<div class="ng-ad-body">');
+      window.ngAd(window.NG_ADS.rail);
+      document.write('</div></aside>');
+    })();
+  </script>
+
+  <!-- Adsterra Social Bar: one external tag, exactly as Adsterra issued it, loaded
+       only when ads are on and the visitor has no active Pro plan. Nothing in the
+       page opens, refreshes or rewards this ad. -->
+  <script>
+    (function () {
+      if (!window.ngAdsOn || !window.ngAdsOn()) return;
+      document.write('<script data-cfasync="false" src="https://czernik.org/14/2cd6b95b87198496a157003b3a294411"><\/script>');
+    })();
+  </script>
 
 </body>
 </html>
