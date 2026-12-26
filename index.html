@@ -74,6 +74,16 @@
     #ngSplashScreen { transition: opacity 0.45s ease, visibility 0.45s ease; }
     #ngSplashScreen.ng-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .ng-header-action { height: 2.15rem; }
+    /* ---------- Ad zones (Adsterra) ---------- */
+    .ng-ad { width: 100%; margin: 18px auto; display: flex; flex-direction: column; align-items: center; }
+    .ng-ad-label { display: block; width: 100%; text-align: center; font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+    .ng-ad-body { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 100%; overflow: hidden; }
+    .ng-ad-body iframe, .ng-ad-body > div { max-width: 100%; }
+    .ng-ad-leaderboard .ng-ad-body { min-height: 50px; }
+    .ng-ad-rect .ng-ad-body { min-height: 250px; }
+    .ng-ad-native .ng-ad-body { display: block; min-height: 110px; }
+    @media (min-width: 600px) { .ng-ad-leaderboard .ng-ad-body { min-height: 60px; } }
+    html:not(.ng-ads-on) .ng-ad { display: none !important; }
   </style>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f766e" />
@@ -81,7 +91,65 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="NurseGuide" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <!-- ===================== Ad configuration (Adsterra) =====================
+       Ads ship OFF. Nothing is requested from the ad network until the four unit
+       codes below are verified in the owner's own Adsterra dashboard and
+       `enabled` is set to true. Until then every ad slot stays hidden and takes
+       no space, so the page looks and measures exactly as it does without ads.
+       Activation is the single word false -> true on the `enabled` line below.
+       ======================================================================= -->
+  <script>
+    window.NG_ADS = {
+      enabled: false,
+      host: 'https://czernik.org',
+      leaderboard: {
+        mobile:  { key: '88a71b3b0d6f19c1eff6b31a36114b35', width: 320, height: 50 },
+        desktop: { key: 'f80d52b8c597dc6df55efbc333f49bb5', width: 468, height: 60 }
+      },
+      rectangle: { key: '1ef0f12a702c9f32881d1736ed1b3763', width: 300, height: 250 },
+      native:    { key: 'e86697a579324b7274bcc33c89bf05ec' }
+    };
+  </script>
+  <script>
+    (function () {
+      // Pro subscribers never see ads (same rule as isProActive()), so the "zero ads"
+      // Pro promise stays true and no ad script is loaded on their device.
+      try {
+        var plan = JSON.parse(localStorage.getItem('ng_pro_v2_plan_id') || 'null');
+        var exp = JSON.parse(localStorage.getItem('ng_pro_v2_expires_at') || 'null');
+        window.ngAdsOff = !!(plan && exp && Date.now() < exp);
+      } catch (e) {
+        window.ngAdsOff = false;
+      }
+
+      window.ngAdsOn = function () {
+        return !!(window.NG_ADS && window.NG_ADS.enabled) && !window.ngAdsOff;
+      };
+      if (window.ngAdsOn()) document.documentElement.classList.add('ng-ads-on');
+
+      // Adsterra iframe units must be written into the page while it is still parsing,
+      // so the unit renders inside its own slot instead of in a detached container.
+      window.ngAd = function (unit) {
+        if (!window.ngAdsOn() || !unit || !unit.key) return;
+        document.write('<scr' + 'ipt>atOptions={"key":"' + unit.key + '","format":"iframe","height":' + unit.height +
+          ',"width":' + unit.width + ',"params":{}};</scr' + 'ipt>' +
+          '<scr' + 'ipt data-cfasync="false" src="' + window.NG_ADS.host + '/22/' + unit.key + '"></scr' + 'ipt>');
+      };
+
+      // The native unit is async by design and fills the container that already exists.
+      window.ngAdNative = function (unit) {
+        if (!window.ngAdsOn() || !unit || !unit.key) return;
+        var hostEl = document.getElementById('container-' + unit.key);
+        if (!hostEl) return;
+        var t = document.createElement('script');
+        t.async = true;
+        t.setAttribute('data-cfasync', 'false');
+        t.src = window.NG_ADS.host + '/21/' + unit.key;
+        hostEl.appendChild(t);
+      };
+    })();
+  </script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
   <!-- Launch Splash Screen -->
@@ -274,6 +342,21 @@
       </div>
     </div>
 
+    <!-- Ad zone 1: leaderboard above the card feed (320x50 on phones, 468x60 from 600px up) -->
+    <section class="ng-ad ng-ad-leaderboard" aria-label="Advertisement">
+      <span class="ng-ad-label">Advertisement</span>
+      <div class="ng-ad-body">
+        <script>
+          (function () {
+            var lb = window.NG_ADS && window.NG_ADS.leaderboard;
+            if (!lb) return;
+            var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+            window.ngAd(vw >= 600 ? lb.desktop : lb.mobile);
+          })();
+        </script>
+      </div>
+    </section>
+
     <!-- Quick Specialty General Quiz Banner (shown when a specific specialty is selected) -->
     <section id="specQuizBanner" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50 to-teal-50 dark:from-indigo-950/40 dark:to-teal-950/30 border border-indigo-200/70 dark:border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -314,10 +397,24 @@
       <!-- Populated dynamically by JS -->
     </section>
 
-    <!-- Diagnosis Cards Grid -->
-    <section id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <!-- Populated by JS -->
-    </section>
+    <!-- Diagnosis Cards Grid (feed is split in two so one ad sits inside the list) -->
+    <div id="cardsFeed">
+      <section id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </section>
+
+      <!-- Ad zone 2: in-feed 300x250, after the first 6 cards -->
+      <section class="ng-ad ng-ad-rect" aria-label="Advertisement">
+        <span class="ng-ad-label">Advertisement</span>
+        <div class="ng-ad-body">
+          <script>window.ngAd(window.NG_ADS && window.NG_ADS.rectangle);</script>
+        </div>
+      </section>
+
+      <section id="cardsGrid2" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </section>
+    </div>
 
     <!-- Empty State -->
     <section id="emptyState" class="hidden py-16 text-center">
@@ -336,6 +433,15 @@
     <footer class="mt-10 pt-5 border-t border-slate-200 dark:border-slate-800 text-center text-[11px] text-slate-500 dark:text-slate-400">
       Educational prototype with original phrasing for demonstration. Verify care plans against current clinical guidelines and institutional protocols.
     </footer>
+
+    <!-- Ad zone 3: native / sponsored unit at the end of the feed -->
+    <section class="ng-ad ng-ad-native" aria-label="Sponsored content">
+      <span class="ng-ad-label">Sponsored</span>
+      <div class="ng-ad-body">
+        <div id="container-e86697a579324b7274bcc33c89bf05ec"></div>
+        <script>window.ngAdNative(window.NG_ADS && window.NG_ADS.native);</script>
+      </div>
+    </section>
   </main>
 
   <!-- Diagnosis Detail Modal / Drawer -->
@@ -527,7 +633,7 @@
       </div>
 
       <p id="unlockMsgEn" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        You’ve used your <strong>5 topic opens</strong> for this ad. Watch a short ad to unlock <strong>5 more topics</strong>, or go Pro for unlimited &amp; ad-free access:
+        You’ve used your <strong>5 free topic opens</strong>. Take a short break to unlock <strong>5 more</strong>, or go Pro for unlimited access:
       </p>
       <p id="unlockMsgAr" class="hidden ar-text text-xs text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/30 p-2.5 rounded-lg border border-teal-100 dark:border-teal-900/50">
         خلصت الـ 5 مواضيع المتاحة للإعلان ده. شوف إعلان قصير عشان يفتحلك 5 مواضيع جديدة، أو اشترك في Pro لفتح كل المحتوى بدون إعلانات.
@@ -541,7 +647,7 @@
               <i data-lucide="play-circle" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Watch a Short Ad (+5 Topics)</div>
+              <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Unlock 5 More Topics</div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400">Unlocks 5 new topic opens (simulated preview ad)</div>
             </div>
           </div>
@@ -565,18 +671,18 @@
     </div>
   </div>
 
-  <!-- Rewarded Ad Preview Modal (3-second simulation) -->
+  <!-- Free-access pause (3-second timer; no ad plays in the web version) -->
   <div id="adModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 text-white w-full max-w-sm rounded-2xl border border-slate-700 p-6 text-center space-y-4 shadow-2xl">
       <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
-        Demo Rewarded Ad Preview
+        Free Access Pause
       </div>
       <div class="w-16 h-16 rounded-2xl bg-teal-600/30 border border-teal-500/40 mx-auto flex items-center justify-center">
         <i data-lucide="sparkles" class="w-8 h-8 text-teal-300"></i>
       </div>
       <div>
         <h3 class="text-base font-bold">Unlocking your diagnosis…</h3>
-        <p class="text-xs text-slate-400 mt-1">In the live mobile app, a real Google AdMob Rewarded Ad plays here.</p>
+        <p class="text-xs text-slate-400 mt-1">A short pause keeps NurseGuide free to use.</p>
       </div>
       <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
         <div id="adProgressBar" class="h-full bg-teal-500 transition-all duration-100" style="width:0%"></div>
@@ -2266,6 +2372,8 @@
 
       if (isMgmt) {
         if (el.cardsGrid) el.cardsGrid.classList.add('hidden');
+        const mgmtGrid2 = document.getElementById('cardsGrid2');
+        if (mgmtGrid2) mgmtGrid2.classList.add('hidden');
         if (el.emptyState) el.emptyState.classList.add('hidden');
         if (resultsBar) resultsBar.classList.add('hidden');
         if (specBanner) specBanner.classList.add('hidden'); const cs = document.getElementById('commChapterStrip'); if (cs) cs.classList.add('hidden');
@@ -2277,6 +2385,8 @@
       } else {
         if (mgmtView) mgmtView.classList.add('hidden');
         if (el.cardsGrid) el.cardsGrid.classList.remove('hidden');
+        const feedGrid2 = document.getElementById('cardsGrid2');
+        if (feedGrid2) feedGrid2.classList.remove('hidden');
         if (resultsBar) resultsBar.classList.remove('hidden');
         if (specBanner) {
           const showBanner = state.selectedSpecialty !== 'All' && !state.showFavoritesOnly;
@@ -2315,12 +2425,14 @@
 
       if (list.length === 0) {
         el.cardsGrid.innerHTML = '';
+        const emptyGrid2 = document.getElementById('cardsGrid2');
+        if (emptyGrid2) emptyGrid2.innerHTML = '';
         el.emptyState.classList.remove('hidden');
         return;
       }
 
       el.emptyState.classList.add('hidden');
-      el.cardsGrid.innerHTML = list.map(d => {
+      const cardsHtml = list.map(d => {
         const isFav = state.favorites.has(d.id);
         const intCount = (d.interventions || []).length;
         const unitBadge = d.icuSubType
@@ -2372,7 +2484,13 @@
             </span>
           </div>
         </article>`;
-      }).join('');
+      });
+
+      // Split the feed so the in-feed ad sits inside the list instead of below all of it.
+      const FEED_SPLIT = 6;
+      el.cardsGrid.innerHTML = cardsHtml.slice(0, FEED_SPLIT).join('');
+      const feedGrid2 = document.getElementById('cardsGrid2');
+      if (feedGrid2) feedGrid2.innerHTML = cardsHtml.slice(FEED_SPLIT).join('');
 
       lucide.createIcons();
     }
@@ -2683,7 +2801,7 @@
       renderAll();
     });
 
-    el.cardsGrid.addEventListener('click', e => {
+    (document.getElementById('cardsFeed') || el.cardsGrid).addEventListener('click', e => {
       const favBtn = e.target.closest('.card-fav-btn');
       if (favBtn) {
         e.stopPropagation();
@@ -4228,24 +4346,24 @@
   </script>
 
 
-  <!-- App-Open Ad Modal (Simulated Preview: grants 5 topic opens) -->
+  <!-- Free-access modal (3-second pause, grants 5 topic opens; no ad plays) -->
   <div id="ngAppOpenAdModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
         <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 rounded-full">
-          Ad • App Open
+          Free Access
         </span>
         <span id="appOpenAdCountdown" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">3s...</span>
       </div>
 
       <div class="p-6 text-center space-y-4">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-lg">
-          <i data-lucide="play-circle" class="w-8 h-8"></i>
+          <i data-lucide="unlock" class="w-8 h-8"></i>
         </div>
         <div>
           <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Unlock 5 Topics Free</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-            This opening ad unlocks <strong>5 nursing topic opens</strong>. When they run out, watch another short ad for 5 more — or upgrade to Pro.
+            This short pause unlocks <strong>5 nursing topic opens</strong>. When they run out, come back for 5 more — or upgrade to Pro.
           </p>
         </div>
 
@@ -4283,13 +4401,13 @@
         const titleEl = adModal.querySelector('h3');
         const descEl = adModal.querySelector('p');
         if (mode === 'quiz') {
-          if (badgeEl) badgeEl.textContent = 'Ad • Every 5 Quizzes';
+          if (badgeEl) badgeEl.textContent = 'Free Access';
           if (titleEl) titleEl.textContent = 'Quick Break After 5 Quizzes';
-          if (descEl) descEl.innerHTML = 'You completed <strong>5 quizzes</strong>! This short ad keeps practice exams free — or go Pro for an ad-free experience.';
+          if (descEl) descEl.innerHTML = 'You completed <strong>5 quizzes</strong>! This short pause keeps practice exams free — or go Pro for unlimited access.';
         } else {
-          if (badgeEl) badgeEl.textContent = 'Ad • App Open';
+          if (badgeEl) badgeEl.textContent = 'Free Access';
           if (titleEl) titleEl.textContent = 'Unlock 5 Topics Free';
-          if (descEl) descEl.innerHTML = 'This opening ad unlocks <strong>5 nursing topic opens</strong>. When they run out, watch another short ad for 5 more — or upgrade to Pro.';
+          if (descEl) descEl.innerHTML = 'This short pause unlocks <strong>5 nursing topic opens</strong>. When they run out, come back for 5 more — or upgrade to Pro.';
         }
         adModal.classList.remove('hidden');
         if (window.lucide && lucide.createIcons) lucide.createIcons();
@@ -4370,77 +4488,9 @@
     }
   </script>
 
-  <!-- Adsterra display ads: responsive banners + native placement -->
-  <style>
-    .ng-ad-slot { display:flex; justify-content:center; align-items:center; width:100%; margin:18px auto; overflow:hidden; min-height:50px; }
-    .ng-ad-slot .ng-ad-label { display:block; width:100%; text-align:center; color:#94a3b8; font-size:10px; margin-bottom:4px; }
-    .ng-ad-inner { display:flex; flex-direction:column; align-items:center; max-width:100%; }
-    .ng-ad-468 { display:none; }
-    .ng-ad-320 { display:flex; }
-    @media (min-width: 600px) {
-      .ng-ad-320 { display:none; }
-      .ng-ad-468 { display:flex; }
-    }
-    .ng-ad-300 { min-height:250px; }
-    #container-e86697a579324b7274bcc33c89bf05ec { width:100%; max-width:100%; text-align:center; }
-  </style>
-
-  <section class="ng-ad-slot ng-ad-320" aria-label="Advertisement">
-    <div class="ng-ad-inner">
-      <span class="ng-ad-label">Advertisement</span>
-      <script>
-        atOptions = {
-          'key' : '88a71b3b0d6f19c1eff6b31a36114b35',
-          'format' : 'iframe',
-          'height' : 50,
-          'width' : 320,
-          'params' : {}
-        };
-      </script>
-      <script data-cfasync="false" src="https://czernik.org/22/88a71b3b0d6f19c1eff6b31a36114b35"></script>
-    </div>
-  </section>
-
-  <section class="ng-ad-slot ng-ad-468" aria-label="Advertisement">
-    <div class="ng-ad-inner">
-      <span class="ng-ad-label">Advertisement</span>
-      <script>
-        atOptions = {
-          'key' : 'f80d52b8c597dc6df55efbc333f49bb5',
-          'format' : 'iframe',
-          'height' : 60,
-          'width' : 468,
-          'params' : {}
-        };
-      </script>
-      <script data-cfasync="false" src="https://czernik.org/22/f80d52b8c597dc6df55efbc333f49bb5"></script>
-    </div>
-  </section>
-
-  <section class="ng-ad-slot ng-ad-300" aria-label="Advertisement">
-    <div class="ng-ad-inner">
-      <span class="ng-ad-label">Advertisement</span>
-      <script>
-        atOptions = {
-          'key' : '1ef0f12a702c9f32881d1736ed1b3763',
-          'format' : 'iframe',
-          'height' : 250,
-          'width' : 300,
-          'params' : {}
-        };
-      </script>
-      <script data-cfasync="false" src="https://czernik.org/22/1ef0f12a702c9f32881d1736ed1b3763"></script>
-    </div>
-  </section>
-
-  <section class="ng-ad-slot" aria-label="Advertisement">
-    <div class="ng-ad-inner">
-      <span class="ng-ad-label">Advertisement</span>
-      <script async fetchpriority="high" data-cfasync="false" src="https://czernik.org/21/e86697a579324b7274bcc33c89bf05ec"></script>
-      <div id="container-e86697a579324b7274bcc33c89bf05ec"></div>
-    </div>
-  </section>
-  <!-- End Adsterra placements -->
+  <!-- Old ad block removed: all four units were stacked after the last script, at the very
+       bottom of the page, so every ad loaded off-screen and none sat with the content.
+       The units now live in the three zones above (leaderboard, in-feed, native). -->
 
 </body>
 </html>
